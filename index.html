@@ -1,0 +1,1121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Air Battles — Strike Scorer</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Share+Tech+Mono&family=Barlow+Condensed:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:       #e8eaed;
+    --panel:    #f4f5f7;
+    --panel2:   #ffffff;
+    --border:   #c8cdd6;
+    --border2:  #dde0e6;
+    --a-color:  #1d6fe8;
+    --a-dim:    #ccdffb;
+    --b-color:  #d63030;
+    --b-dim:    #fbd0d0;
+    --gold:     #b07000;
+    --gold-bg:  #fff3cc;
+    --green:    #1a7f3c;
+    --muted:    #6b7280;
+    --text:     #1a1d23;
+    --subtext:  #4b5563;
+    --radius:   8px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 18px;
+    min-height: 100vh;
+    padding: 0 0 80px;
+  }
+
+  /* ── Header ── */
+  header {
+    background: var(--panel2);
+    border-bottom: 3px solid var(--border);
+    padding: 18px 28px 14px;
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+  }
+  header h1 {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 2.6rem;
+    letter-spacing: 4px;
+    color: var(--text);
+    line-height: 1;
+  }
+  header h1 span { color: var(--a-color); }
+  .battle-badge {
+    margin-left: auto;
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.5rem;
+    letter-spacing: 3px;
+    color: var(--gold);
+    background: var(--gold-bg);
+    border: 2px solid #d4a010;
+    padding: 5px 18px;
+    border-radius: var(--radius);
+  }
+
+  /* ── Scoreboard ── */
+  #scoreboard {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    background: var(--panel2);
+    border-bottom: 2px solid var(--border);
+    padding: 14px 28px;
+    gap: 16px;
+  }
+  .team-score-block { display: flex; flex-direction: column; gap: 2px; }
+  .team-score-block.b { text-align: right; }
+  .team-label {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.4rem;
+    letter-spacing: 3px;
+  }
+  .team-label.a { color: var(--a-color); }
+  .team-label.b { color: var(--b-color); }
+  .battle-wins {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 3.5rem;
+    line-height: 1;
+  }
+  .battle-wins.a { color: var(--a-color); }
+  .battle-wins.b { color: var(--b-color); }
+  .wins-label {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.68rem;
+    color: var(--muted);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+  .vs-divider {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 2rem;
+    color: var(--border);
+    letter-spacing: 4px;
+  }
+
+  .section-label {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.72rem;
+    color: var(--muted);
+    letter-spacing: 2px;
+    margin-bottom: 12px;
+    text-transform: uppercase;
+  }
+
+  /* ── Strike Paths Visual ── */
+  #paths-section { padding: 22px 28px 0; }
+
+  .path-visual {
+    display: grid;
+    grid-template-columns: 80px 1fr 110px;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 10px;
+    background: var(--panel2);
+    border: 2px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px 16px;
+  }
+  .path-label {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.2rem;
+    letter-spacing: 2px;
+    color: var(--subtext);
+    text-align: center;
+  }
+  .path-track {
+    position: relative;
+    height: 32px;
+    display: flex;
+    align-items: center;
+  }
+  .track-line {
+    position: absolute;
+    width: 100%;
+    height: 3px;
+    background: var(--border);
+    border-radius: 2px;
+  }
+  .track-marks {
+    position: absolute;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .hash {
+    width: 3px;
+    height: 16px;
+    background: var(--border);
+    border-radius: 1px;
+    flex-shrink: 0;
+  }
+  .hash.border-mark  { background: var(--gold);    height: 26px; }
+  .hash.surrender-a  { background: var(--a-color); height: 26px; }
+  .hash.surrender-b  { background: var(--b-color); height: 26px; }
+  .marker-dot {
+    position: absolute;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: #888;
+    border: 3px solid #fff;
+    transform: translateX(-50%);
+    transition: left 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+    z-index: 2;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+    top: 50%;
+    margin-top: -12px;
+  }
+  .marker-dot.at-a { background: var(--a-color); }
+  .marker-dot.at-b { background: var(--b-color); }
+  .marker-dot.neutral { background: #888; }
+  .path-status {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.7rem;
+    text-align: center;
+    color: var(--muted);
+    letter-spacing: 0.5px;
+  }
+
+  /* ── Entry Section ── */
+  #entry-section { padding: 22px 28px 0; }
+
+  .strike-header {
+    display: flex;
+    align-items: baseline;
+    gap: 16px;
+    margin-bottom: 16px;
+    flex-wrap: wrap;
+  }
+  .strike-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 2rem;
+    letter-spacing: 4px;
+    color: var(--gold);
+  }
+  .strike-subtitle {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.68rem;
+    color: var(--muted);
+    letter-spacing: 1px;
+  }
+
+  .paths-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 14px;
+    margin-bottom: 18px;
+  }
+  @media (max-width: 800px) { .paths-grid { grid-template-columns: 1fr; } }
+
+  .path-card {
+    background: var(--panel2);
+    border: 2px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+  }
+  .path-card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 14px;
+    background: var(--panel);
+    border-bottom: 2px solid var(--border);
+  }
+  .path-name {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.3rem;
+    letter-spacing: 3px;
+    color: var(--text);
+  }
+  .path-result-badge {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1rem;
+    letter-spacing: 2px;
+    padding: 3px 12px;
+    border-radius: 4px;
+    border: 2px solid var(--border);
+    color: var(--muted);
+    background: var(--bg);
+    transition: all 0.2s;
+  }
+  .path-result-badge.win-a { border-color: var(--a-color); color: var(--a-color); background: var(--a-dim); }
+  .path-result-badge.win-b { border-color: var(--b-color); color: var(--b-color); background: var(--b-dim); }
+  .path-result-badge.tie   { border-color: var(--muted); color: var(--subtext); }
+
+  .team-row {
+    padding: 12px 14px 10px;
+    border-bottom: 1px solid var(--border2);
+  }
+  .team-row:last-of-type { border-bottom: none; }
+  .team-row-label {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1rem;
+    letter-spacing: 2px;
+    margin-bottom: 8px;
+  }
+  .team-row-label.a { color: var(--a-color); }
+  .team-row-label.b { color: var(--b-color); }
+
+  .input-pair {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  .input-group label {
+    display: block;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.65rem;
+    color: var(--muted);
+    letter-spacing: 1px;
+    margin-bottom: 4px;
+    text-transform: uppercase;
+  }
+  .input-group input {
+    width: 100%;
+    background: var(--bg);
+    border: 2px solid var(--border);
+    border-radius: 5px;
+    color: var(--text);
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 2.2rem;
+    padding: 8px 10px;
+    text-align: center;
+    transition: border-color 0.15s, background 0.15s;
+    -moz-appearance: textfield;
+    line-height: 1;
+  }
+  .input-group input::-webkit-inner-spin-button,
+  .input-group input::-webkit-outer-spin-button { -webkit-appearance: none; }
+  .input-group input:focus { outline: none; }
+  .input-group input.team-a:focus { border-color: var(--a-color); background: #eef4ff; }
+  .input-group input.team-b:focus { border-color: var(--b-color); background: #fff0f0; }
+
+  .net-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    background: var(--panel);
+    border-top: 2px solid var(--border);
+  }
+  .net-cell {
+    padding: 10px 14px;
+    text-align: center;
+    border-right: 1px solid var(--border2);
+  }
+  .net-cell:last-child { border-right: none; }
+  .net-label {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.6rem;
+    color: var(--muted);
+    letter-spacing: 1px;
+    margin-bottom: 2px;
+  }
+  .net-value {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 2.4rem;
+    line-height: 1;
+    color: var(--muted);
+    transition: color 0.2s;
+  }
+  .net-value.a { color: var(--a-color); }
+  .net-value.b { color: var(--b-color); }
+  .net-value.winner { color: var(--green); }
+
+  /* ── Action Bar ── */
+  #action-bar {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    flex-wrap: wrap;
+    margin-top: 4px;
+  }
+
+  .btn {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.3rem;
+    letter-spacing: 3px;
+    padding: 13px 28px;
+    border: none;
+    border-radius: var(--radius);
+    cursor: pointer;
+    transition: all 0.15s;
+    white-space: nowrap;
+  }
+  .btn-primary {
+    background: var(--a-color);
+    color: #fff;
+    box-shadow: 0 2px 8px rgba(29,111,232,0.25);
+  }
+  .btn-primary:hover { background: #1558c0; transform: translateY(-1px); }
+
+  .btn-warning {
+    background: var(--gold-bg);
+    color: var(--gold);
+    border: 2px solid #d4a010;
+  }
+  .btn-warning:hover { background: #ffe8a0; }
+
+  .btn-danger {
+    background: #fff0f0;
+    color: var(--b-color);
+    border: 2px solid var(--b-dim);
+    margin-left: auto;
+  }
+  .btn-danger:hover { background: #ffd8d8; }
+
+  .strike-result-msg {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.1rem;
+    letter-spacing: 2px;
+    padding: 10px 18px;
+    border-radius: var(--radius);
+    border: 2px solid var(--border);
+    display: none;
+    color: var(--muted);
+    background: var(--panel2);
+  }
+  .strike-result-msg.show { display: block; }
+  .strike-result-msg.win-a { border-color: var(--a-color); color: var(--a-color); background: var(--a-dim); }
+  .strike-result-msg.win-b { border-color: var(--b-color); color: var(--b-color); background: var(--b-dim); }
+  .strike-result-msg.tie   { border-color: var(--muted); color: var(--subtext); }
+
+  /* ── History ── */
+  #history-section { padding: 26px 28px 0; }
+  #history-log {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    max-height: 300px;
+    overflow-y: auto;
+    padding-right: 4px;
+  }
+  #history-log::-webkit-scrollbar { width: 5px; }
+  #history-log::-webkit-scrollbar-track { background: transparent; }
+  #history-log::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+  .log-entry {
+    background: var(--panel2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 10px 16px;
+    display: grid;
+    grid-template-columns: 90px 1fr;
+    align-items: center;
+    gap: 12px;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.78rem;
+    color: var(--subtext);
+    animation: slideIn 0.2s ease;
+  }
+  @keyframes slideIn {
+    from { opacity: 0; transform: translateY(-5px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  .log-stamp { color: var(--muted); }
+  .log-winner {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.1rem;
+    letter-spacing: 1px;
+  }
+  .log-winner.a   { color: var(--a-color); }
+  .log-winner.b   { color: var(--b-color); }
+  .log-winner.tie { color: var(--muted); }
+
+  .empty-log {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.78rem;
+    color: var(--muted);
+    text-align: center;
+    padding: 24px;
+    letter-spacing: 1px;
+  }
+
+  /* ── Battle win toast ── */
+  #battle-toast {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%) scale(0.85);
+    background: var(--panel2);
+    border: 3px solid #d4a010;
+    border-radius: 12px;
+    padding: 40px 56px;
+    text-align: center;
+    z-index: 999;
+    display: none;
+    box-shadow: 0 16px 60px rgba(0,0,0,0.2);
+    min-width: 360px;
+  }
+  #battle-toast.show {
+    display: block;
+    animation: popIn 0.35s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+  }
+  @keyframes popIn {
+    from { transform: translate(-50%, -50%) scale(0.85); opacity: 0; }
+    to   { transform: translate(-50%, -50%) scale(1);    opacity: 1; }
+  }
+  #toast-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.35);
+    z-index: 998;
+    display: none;
+  }
+  #toast-overlay.show { display: block; }
+
+  .toast-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1rem;
+    letter-spacing: 5px;
+    color: var(--gold);
+    margin-bottom: 10px;
+  }
+  .toast-winner {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 3.5rem;
+    letter-spacing: 5px;
+    line-height: 1;
+  }
+  .toast-winner.a { color: var(--a-color); }
+  .toast-winner.b { color: var(--b-color); }
+  .toast-sub {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.7rem;
+    color: var(--muted);
+    letter-spacing: 2px;
+    margin-top: 10px;
+  }
+  .toast-buttons {
+    display: flex;
+    gap: 12px;
+    justify-content: center;
+    margin-top: 24px;
+    flex-wrap: wrap;
+  }
+  .toast-btn {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.1rem;
+    letter-spacing: 3px;
+    padding: 12px 28px;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .toast-btn.primary { background: var(--a-color); color: #fff; }
+  .toast-btn.primary:hover { background: #1558c0; }
+  .toast-btn.secondary { background: var(--panel); color: var(--subtext); border: 2px solid var(--border); }
+  .toast-btn.secondary:hover { background: var(--bg); }
+
+  /* ── Setup Modal ── */
+  #setup-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.45);
+    z-index: 200;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  #setup-modal {
+    background: var(--panel2);
+    border: 3px solid #d4a010;
+    border-radius: 14px;
+    padding: 36px 40px;
+    text-align: center;
+    width: min(92vw, 440px);
+    box-shadow: 0 16px 60px rgba(0,0,0,0.2);
+  }
+  #setup-modal h2 {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 2rem;
+    letter-spacing: 4px;
+    color: var(--text);
+    margin-bottom: 6px;
+  }
+  #setup-modal h2 span { color: var(--a-color); }
+  .setup-sub {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.7rem;
+    color: var(--muted);
+    letter-spacing: 1px;
+    margin-bottom: 28px;
+  }
+  .setup-row {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-bottom: 18px;
+    text-align: left;
+  }
+  .setup-row label {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.1rem;
+    letter-spacing: 2px;
+  }
+  .setup-row label.a { color: var(--a-color); }
+  .setup-row label.b { color: var(--b-color); }
+  .setup-row select {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.6rem;
+    letter-spacing: 2px;
+    padding: 10px 14px;
+    border: 2px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--bg);
+    color: var(--text);
+    width: 100%;
+    cursor: pointer;
+  }
+  .setup-row select:focus { outline: none; border-color: var(--gold); }
+  .setup-error {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.72rem;
+    color: var(--b-color);
+    letter-spacing: 1px;
+    min-height: 18px;
+    margin-bottom: 10px;
+  }
+  #setup-start {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.4rem;
+    letter-spacing: 4px;
+    padding: 14px 36px;
+    background: var(--a-color);
+    color: #fff;
+    border: none;
+    border-radius: var(--radius);
+    cursor: pointer;
+    width: 100%;
+    transition: background 0.15s;
+  }
+  #setup-start:hover { background: #1558c0; }
+
+  .battle-chip {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1rem;
+    letter-spacing: 2px;
+    padding: 6px 14px;
+    border-radius: 20px;
+    border: 2px solid var(--border);
+    background: var(--panel2);
+    color: var(--muted);
+  }
+  .battle-chip.win-a { border-color: var(--a-color); color: var(--a-color); background: var(--a-dim); }
+  .battle-chip.win-b { border-color: var(--b-color); color: var(--b-color); background: var(--b-dim); }
+
+  .btn-master-reset {
+    background: #1a0000;
+    color: #ff6b6b;
+    border: 2px solid #8b0000;
+    margin-left: auto;
+  }
+  .btn-master-reset:hover { background: #2d0000; }
+    header { flex-wrap: wrap; gap: 10px; }
+    .battle-badge { margin-left: 0; }
+    #action-bar { flex-direction: column; align-items: stretch; }
+    .btn-danger { margin-left: 0; }
+    #battle-toast { min-width: unset; padding: 28px 20px; width: 92vw; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ── SETUP MODAL ── -->
+<div id="setup-overlay">
+  <div id="setup-modal">
+    <h2>AIR <span>BATTLES</span></h2>
+    <div class="setup-sub">SELECT COMPETING FLIGHTS TO BEGIN</div>
+    <div class="setup-row">
+      <label class="a">FLIGHT A (Blue)</label>
+      <select id="select-a">
+        <option value="">— Select Flight —</option>
+      </select>
+    </div>
+    <div class="setup-row">
+      <label class="b">FLIGHT B (Red)</label>
+      <select id="select-b">
+        <option value="">— Select Flight —</option>
+      </select>
+    </div>
+    <div class="setup-error" id="setup-error"></div>
+    <button id="setup-start" onclick="startSession()">START ▶</button>
+  </div>
+</div>
+
+<header>
+  <h1>AIR <span>BATTLES</span></h1>
+  <div class="battle-badge" id="battle-label">BATTLE 1</div>
+</header>
+
+<div id="scoreboard">
+  <div class="team-score-block">
+    <div class="team-label a" id="label-a">FLIGHT A</div>
+    <div class="battle-wins a" id="wins-a">0</div>
+    <div class="wins-label">BATTLES WON</div>
+  </div>
+  <div class="vs-divider">VS</div>
+  <div class="team-score-block b">
+    <div class="team-label b" id="label-b">FLIGHT B</div>
+    <div class="battle-wins b" id="wins-b">0</div>
+    <div class="wins-label">BATTLES WON</div>
+  </div>
+</div>
+
+<section id="war-record-section" style="padding: 16px 28px 0; display:none;">
+  <div class="section-label" style="margin-bottom:10px">WAR RECORD — COMPLETED BATTLES</div>
+  <div id="war-record-list" style="display:flex; flex-wrap:wrap; gap:8px;"></div>
+</section>
+
+<section id="paths-section">
+  <div class="section-label">STRIKE PATHS — MARKER POSITIONS</div>
+  <div id="path-visuals"></div>
+</section>
+
+<section id="entry-section">
+  <div class="strike-header">
+    <div class="strike-title" id="strike-label">STRIKE 1</div>
+    <div class="strike-subtitle">ENTER OFFENSIVE &amp; DEFENSIVE CARD TOTALS PER PATH · SCORES CALCULATE LIVE</div>
+  </div>
+
+  <div class="paths-grid" id="paths-grid"></div>
+
+  <div id="action-bar">
+    <button class="btn btn-primary" onclick="scoreStrike()">▶ SCORE STRIKE</button>
+    <div class="strike-result-msg" id="strike-msg"></div>
+    <button class="btn btn-warning" onclick="confirmNewBattle()">NEW BATTLE</button>
+    <button class="btn btn-danger"  onclick="confirmResetWar()">RESET WAR</button>
+    <button class="btn btn-master-reset" onclick="confirmMasterReset()">MASTER RESET</button>
+  </div>
+</section>
+
+<section id="history-section">
+  <div class="section-label" style="margin-bottom:12px">STRIKE LOG</div>
+  <div id="history-log"><div class="empty-log">— NO STRIKES SCORED YET —</div></div>
+</section>
+
+<!-- Battle win overlay -->
+<div id="toast-overlay" onclick="dismissToast(false)"></div>
+<div id="battle-toast">
+  <div class="toast-title">⚑ BATTLE WINNER</div>
+  <div class="toast-winner" id="toast-winner-text">FLIGHT A</div>
+  <div class="toast-sub" id="toast-sub-text">WINS BATTLE 1</div>
+  <div class="toast-buttons">
+    <button class="toast-btn primary"    onclick="dismissToast(true)">NEXT BATTLE →</button>
+    <button class="toast-btn secondary"  onclick="dismissToast(false)">STAY &amp; REVIEW</button>
+  </div>
+</div>
+
+<script>
+const PATHS = 3;
+
+let state = {
+  battleNum: 1,
+  strikeNum: 1,
+  winsA: 0,
+  winsB: 0,
+  markers: [3, 3, 3],   // 0 = A surrender, 3 = neutral, 6 = B surrender
+  log: [],
+  warRecord: [],          // [{battle, winner}] — survives Reset War
+  nameA: 'FLIGHT A',
+  nameB: 'FLIGHT B'
+};
+
+// ── Setup modal ─────────────────────────────────────────────────────────────
+function populateSelects() {
+  ['select-a','select-b'].forEach(id => {
+    const sel = document.getElementById(id);
+    sel.innerHTML = '<option value="">— Select Flight —</option>';
+    for (let i = 1; i <= 12; i++) {
+      sel.innerHTML += `<option value="FLIGHT ${i}">FLIGHT ${i}</option>`;
+    }
+  });
+}
+
+function startSession() {
+  const a = document.getElementById('select-a').value;
+  const b = document.getElementById('select-b').value;
+  const err = document.getElementById('setup-error');
+  if (!a || !b)          { err.textContent = 'SELECT BOTH FLIGHTS TO CONTINUE'; return; }
+  if (a === b)           { err.textContent = 'FLIGHTS MUST BE DIFFERENT'; return; }
+  err.textContent = '';
+  state.nameA = a;
+  state.nameB = b;
+  document.getElementById('setup-overlay').style.display = 'none';
+  applyNames();
+}
+
+function applyNames() {
+  document.getElementById('label-a').textContent = state.nameA;
+  document.getElementById('label-b').textContent = state.nameB;
+  // Rebuild grid so path card labels use current names
+  buildGrid();
+}
+
+// ── Build score-entry grid ──────────────────────────────────────────────────
+function buildGrid() {
+  const grid = document.getElementById('paths-grid');
+  grid.innerHTML = '';
+  for (let p = 0; p < PATHS; p++) {
+    grid.innerHTML += `
+    <div class="path-card">
+      <div class="path-card-header">
+        <span class="path-name">PATH ${p+1}</span>
+        <span class="path-result-badge" id="badge-${p}">—</span>
+      </div>
+      <div class="team-row">
+        <div class="team-row-label a">FLIGHT A — ${state.nameA}</div>
+        <div class="input-pair">
+          <div class="input-group">
+            <label>Offense</label>
+            <input type="text" inputmode="numeric" pattern="[0-9]*" class="team-a" id="a-off-${p}" placeholder="0" autocomplete="off">
+          </div>
+          <div class="input-group">
+            <label>Defense</label>
+            <input type="text" inputmode="numeric" pattern="[0-9]*" class="team-a" id="a-def-${p}" placeholder="0" autocomplete="off">
+          </div>
+        </div>
+      </div>
+      <div class="team-row">
+        <div class="team-row-label b">FLIGHT B — ${state.nameB}</div>
+        <div class="input-pair">
+          <div class="input-group">
+            <label>Offense</label>
+            <input type="text" inputmode="numeric" pattern="[0-9]*" class="team-b" id="b-off-${p}" placeholder="0" autocomplete="off">
+          </div>
+          <div class="input-group">
+            <label>Defense</label>
+            <input type="text" inputmode="numeric" pattern="[0-9]*" class="team-b" id="b-def-${p}" placeholder="0" autocomplete="off">
+          </div>
+        </div>
+      </div>
+      <div class="net-row">
+        <div class="net-cell">
+          <div class="net-label">A NET OFFENSE</div>
+          <div class="net-value" id="net-a-${p}">—</div>
+        </div>
+        <div class="net-cell">
+          <div class="net-label">B NET OFFENSE</div>
+          <div class="net-value" id="net-b-${p}">—</div>
+        </div>
+      </div>
+    </div>`;
+  }
+  for (let p = 0; p < PATHS; p++) {
+    ['a-off','a-def','b-off','b-def'].forEach(id => {
+      document.getElementById(`${id}-${p}`).addEventListener('input', () => liveCalc(p));
+    });
+  }
+}
+
+function getVal(id) {
+  const v = parseInt(document.getElementById(id).value.replace(/[^0-9]/g, ''));
+  return isNaN(v) ? 0 : Math.max(0, v);
+}
+
+function liveCalc(p) {
+  const aNet = Math.max(0, getVal(`a-off-${p}`) - getVal(`b-def-${p}`));
+  const bNet = Math.max(0, getVal(`b-off-${p}`) - getVal(`a-def-${p}`));
+
+  const elA   = document.getElementById(`net-a-${p}`);
+  const elB   = document.getElementById(`net-b-${p}`);
+  const badge = document.getElementById(`badge-${p}`);
+
+  elA.textContent = aNet;
+  elB.textContent = bNet;
+  elA.className = 'net-value a';
+  elB.className = 'net-value b';
+  badge.className = 'path-result-badge';
+
+  if (aNet > bNet) {
+    elA.classList.add('winner');
+    badge.classList.add('win-a');
+    badge.textContent = '▶ A';
+  } else if (bNet > aNet) {
+    elB.classList.add('winner');
+    badge.classList.add('win-b');
+    badge.textContent = 'B ◀';
+  } else {
+    badge.textContent = '—';
+  }
+}
+
+// ── Strike-path visuals ─────────────────────────────────────────────────────
+function buildPathVisuals() {
+  const container = document.getElementById('path-visuals');
+  container.innerHTML = '';
+  for (let p = 0; p < PATHS; p++) {
+    container.innerHTML += `
+    <div class="path-visual">
+      <div class="path-label">PATH ${p+1}</div>
+      <div class="path-track">
+        <div class="track-line"></div>
+        <div class="track-marks">
+          <div class="hash surrender-a"></div>
+          <div class="hash"></div>
+          <div class="hash"></div>
+          <div class="hash border-mark"></div>
+          <div class="hash"></div>
+          <div class="hash"></div>
+          <div class="hash surrender-b"></div>
+        </div>
+        <div class="marker-dot neutral" id="marker-${p}"></div>
+      </div>
+      <div class="path-status" id="path-status-${p}">NEUTRAL</div>
+    </div>`;
+  }
+  renderMarkers();
+}
+
+function renderMarkers() {
+  const labels = [
+    `${state.nameA} SURRENDER`,
+    `${state.nameA} +2`,
+    `${state.nameA} +1`,
+    'NEUTRAL',
+    `${state.nameB} +1`,
+    `${state.nameB} +2`,
+    `${state.nameB} SURRENDER`
+  ];
+  for (let p = 0; p < PATHS; p++) {
+    const pos = state.markers[p];
+    const dot = document.getElementById(`marker-${p}`);
+    dot.style.left = `${(pos / 6) * 100}%`;
+    dot.className = 'marker-dot';
+    if (pos <= 0)       dot.classList.add('at-a');
+    else if (pos >= 6)  dot.classList.add('at-b');
+    else                dot.classList.add('neutral');
+    document.getElementById(`path-status-${p}`).textContent = labels[pos] ?? 'NEUTRAL';
+  }
+}
+
+// ── Score a strike ──────────────────────────────────────────────────────────
+function scoreStrike() {
+  let anyFilled = false;
+  for (let p = 0; p < PATHS; p++) {
+    if (document.getElementById(`a-off-${p}`).value !== '' ||
+        document.getElementById(`b-off-${p}`).value !== '') anyFilled = true;
+  }
+  if (!anyFilled) { alert('Enter card totals for at least one path before scoring.'); return; }
+
+  let pathResults = [];
+  let pathDetails = [];
+
+  for (let p = 0; p < PATHS; p++) {
+    const aOff = getVal(`a-off-${p}`), aDef = getVal(`a-def-${p}`);
+    const bOff = getVal(`b-off-${p}`), bDef = getVal(`b-def-${p}`);
+    const aNet = Math.max(0, aOff - bDef);
+    const bNet = Math.max(0, bOff - aDef);
+
+    let winner = 'tie';
+    if (aNet > bNet) winner = 'a';
+    else if (bNet > aNet) winner = 'b';
+
+    pathResults.push(winner);
+    pathDetails.push({ aOff, aDef, bOff, bDef, aNet, bNet, winner });
+
+    // Advance marker toward winning flight's opponent surrender line
+    if (winner === 'a' && state.markers[p] < 6) state.markers[p]++;
+    else if (winner === 'b' && state.markers[p] > 0) state.markers[p]--;
+  }
+
+  const aWins = pathResults.filter(r => r === 'a').length;
+  const bWins = pathResults.filter(r => r === 'b').length;
+  let overall = 'tie';
+  if (aWins > bWins) overall = 'a';
+  else if (bWins > aWins) overall = 'b';
+
+  state.log.unshift({ battle: state.battleNum, strike: state.strikeNum, paths: pathDetails, overall });
+  state.strikeNum++;
+
+  renderMarkers();
+  updateLog();
+  showStrikeResult(overall, aWins, bWins);
+  clearInputs();
+  checkBattleWin();
+}
+
+function checkBattleWin() {
+  const aAt = state.markers.filter(m => m >= 6).length;
+  const bAt = state.markers.filter(m => m <= 0).length;
+
+  let winner = null;
+  if      (aAt >= 1 && aAt > bAt)  winner = 'a';
+  else if (bAt >= 1 && bAt > aAt)  winner = 'b';
+  else if (aAt >= 2 && bAt < 2)    winner = 'a';
+  else if (bAt >= 2 && aAt < 2)    winner = 'b';
+
+  if (winner) {
+    if (winner === 'a') state.winsA++;
+    else                state.winsB++;
+    state.warRecord.push({ battle: state.battleNum, winner });
+    updateScoreboard();
+    updateWarRecord();
+    showBattleToast(winner);
+  }
+}
+
+// ── Toasts & transitions ────────────────────────────────────────────────────
+function showBattleToast(winner) {
+  document.getElementById('toast-winner-text').textContent = winner === 'a' ? state.nameA : state.nameB;
+  document.getElementById('toast-winner-text').className   = `toast-winner ${winner}`;
+  document.getElementById('toast-sub-text').textContent    = `WINS BATTLE ${state.battleNum}`;
+  document.getElementById('battle-toast').classList.add('show');
+  document.getElementById('toast-overlay').classList.add('show');
+}
+
+function dismissToast(startNext) {
+  document.getElementById('battle-toast').classList.remove('show');
+  document.getElementById('toast-overlay').classList.remove('show');
+  if (startNext) startNewBattle();
+}
+
+function startNewBattle() {
+  state.battleNum++;
+  state.strikeNum = 1;
+  state.markers   = [3, 3, 3];
+  renderMarkers();
+  updateLabels();
+  clearInputs();
+  resetBadges();
+  document.getElementById('strike-msg').classList.remove('show');
+}
+
+// NEW BATTLE button — resets markers, keeps war score
+function confirmNewBattle() {
+  if (confirm(`Start Battle ${state.battleNum + 1}?\n\nMarkers will reset to the Border. War score is kept.`)) {
+    startNewBattle();
+  }
+}
+
+// RESET WAR — clears markers + log, keeps war record and battle wins
+function confirmResetWar() {
+  if (confirm(`Reset War ${state.battleNum > 1 ? '(Battle ' + state.battleNum + ')' : ''}?\n\nMarkers and strike log will clear. Battle win record is kept.`)) {
+    state.battleNum++;
+    state.strikeNum = 1;
+    state.markers   = [3, 3, 3];
+    state.log       = [];
+    renderMarkers();
+    updateLabels();
+    updateLog();
+    buildGrid();
+    document.getElementById('strike-msg').classList.remove('show');
+  }
+}
+
+// MASTER RESET — wipes absolutely everything, re-shows setup
+function confirmMasterReset() {
+  if (confirm('MASTER RESET — wipe everything including the war record?\n\nThis cannot be undone.')) {
+    state = { battleNum: 1, strikeNum: 1, winsA: 0, winsB: 0, markers: [3,3,3], log: [], warRecord: [], nameA: 'FLIGHT A', nameB: 'FLIGHT B' };
+    updateScoreboard();
+    updateLabels();
+    renderMarkers();
+    updateLog();
+    updateWarRecord();
+    document.getElementById('label-a').textContent = 'FLIGHT A';
+    document.getElementById('label-b').textContent = 'FLIGHT B';
+    document.getElementById('battle-label').textContent = 'BATTLE 1';
+    document.getElementById('strike-msg').classList.remove('show');
+    // Re-show setup modal
+    populateSelects();
+    document.getElementById('select-a').value = '';
+    document.getElementById('select-b').value = '';
+    document.getElementById('setup-error').textContent = '';
+    document.getElementById('setup-overlay').style.display = 'flex';
+  }
+}
+
+function showStrikeResult(winner, aWins, bWins) {
+  // No win/loss messaging per strike — marker movement is the only feedback
+  // Only show something if a surrender line was reached (handled by battle toast)
+}
+
+function updateLog() {
+  const container = document.getElementById('history-log');
+  container.innerHTML = '';
+  if (!state.log.length) {
+    container.innerHTML = '<div class="empty-log">— NO STRIKES SCORED YET —</div>';
+    return;
+  }
+  state.log.forEach(entry => {
+    const summary = entry.paths.map((p, i) => {
+      return `P${i+1}: ${p.aNet}–${p.bNet}`;
+    }).join('  ·  ');
+    container.innerHTML += `
+    <div class="log-entry">
+      <span class="log-stamp">B${entry.battle} · S${entry.strike}</span>
+      <span>${summary}</span>
+    </div>`;
+  });
+}
+
+function updateScoreboard() {
+  document.getElementById('wins-a').textContent = state.winsA;
+  document.getElementById('wins-b').textContent = state.winsB;
+}
+
+function updateLabels() {
+  document.getElementById('battle-label').textContent = `BATTLE ${state.battleNum}`;
+  document.getElementById('strike-label').textContent = `STRIKE ${state.strikeNum}`;
+}
+
+function clearInputs() {
+  for (let p = 0; p < PATHS; p++) {
+    ['a-off','a-def','b-off','b-def'].forEach(id => {
+      const el = document.getElementById(`${id}-${p}`);
+      if (el) el.value = '';
+    });
+    const nA = document.getElementById(`net-a-${p}`);
+    const nB = document.getElementById(`net-b-${p}`);
+    if (nA) { nA.textContent = '—'; nA.className = 'net-value'; }
+    if (nB) { nB.textContent = '—'; nB.className = 'net-value'; }
+  }
+  document.getElementById('strike-label').textContent = `STRIKE ${state.strikeNum}`;
+  resetBadges();
+}
+
+function resetBadges() {
+  for (let p = 0; p < PATHS; p++) {
+    const b = document.getElementById(`badge-${p}`);
+    if (b) { b.className = 'path-result-badge'; b.textContent = '—'; }
+  }
+}
+
+function updateWarRecord() {
+  const section = document.getElementById('war-record-section');
+  const list    = document.getElementById('war-record-list');
+  if (!state.warRecord.length) { section.style.display = 'none'; return; }
+  section.style.display = 'block';
+  list.innerHTML = state.warRecord.map(r => {
+    const cls   = r.winner === 'a' ? 'win-a' : 'win-b';
+    const label = r.winner === 'a' ? state.nameA : state.nameB;
+    return `<span class="battle-chip ${cls}">B${r.battle}: ${label}</span>`;
+  }).join('');
+}
+
+// ── Init ────────────────────────────────────────────────────────────────────
+populateSelects();
+buildPathVisuals();
+buildGrid();
+updateLog();
+</script>
+</body>
+</html>
